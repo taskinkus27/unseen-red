@@ -4,6 +4,7 @@ import argparse
 import csv
 import tomllib
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from itertools import product
 from pathlib import Path
 
@@ -24,6 +25,26 @@ class RandomBlue:
         return self.rng.integers(53, size=(1, 1))
 
 
+@lru_cache(maxsize=1)
+def load_model(path):
+    import torch
+    from stable_baselines3 import PPO
+
+    torch.set_num_threads(1)
+    return PPO.load(path, device="cpu")
+
+
+class ModelBlue:
+    """A trained PPO model that always takes its most likely action."""
+
+    def __init__(self, path):
+        self.model = load_model(path)
+
+    def get_action(self, observation):
+        action, _ = self.model.predict(observation.astype(np.float32), deterministic=True)
+        return action.reshape(1, 1)
+
+
 # Every factory gets the seed of the episode; a new agent is made for each episode.
 RED = {
     "b_line": lambda seed: RandomStartBLine(seed),
@@ -37,9 +58,12 @@ BLUE = {
 
 
 def run_episode(red_name, blue_name, steps, seed):
-    """Return the blue reward of every step."""
-    np.random.seed(seed)  # MiniCAGE and Meander use the global generator
-    red, blue = RED[red_name](seed), BLUE[blue_name](seed)
+    """Return the blue reward of every step. `blue_name` may be the path of a model."""
+    red = RED[red_name](seed)
+    blue = ModelBlue(blue_name) if blue_name.endswith(".zip") else BLUE[blue_name](seed)
+    # MiniCAGE and Meander use the global generator. Seed it after loading the model,
+    # because PPO.load seeds it too.
+    np.random.seed(seed)
     sim = make_sim()
     state, _ = sim.reset()
     rewards = np.zeros(steps)

@@ -1,0 +1,17 @@
+# PPO defender trained against B_line only.
+# Run: python -m unseen_red.train configs/ppo_b_line.toml --seed 0 --output runs/NAME
+red = "b_line"
+steps = 100          # episode length
+total_steps = 200000
+n_envs = 8
+normalize_reward = true
+
+[ppo]                # Stable-Baselines3 defaults; n_steps is per environment
+learning_rate = 3e-4
+n_steps = 256
+batch_size = 64
+n_epochs = 10
+gamma = 0.99
+gae_lambda = 0.95
+clip_range = 0.2
+ent_coef = 0.0

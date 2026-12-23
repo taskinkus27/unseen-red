@@ -1,24 +1,63 @@
 """The one MiniCAGE configuration of the study, and helpers to read it."""
 
 import numpy as np
+from mini_CAGE import minimal
 from mini_CAGE.minimal import HOSTS, SimplifiedCAGE
 
 NUM_HOSTS = len(HOSTS)
 USER0 = HOSTS.index("user0")
 OPSERV = HOSTS.index("opserv")
-FIRST_RESTORE = 1 + 3 * NUM_HOSTS  # blue actions: sleep, then analyse/decoy/remove/restore
+# blue actions: sleep, then analyse/decoy/remove/restore for every host
+FIRST_REMOVE = 1 + 2 * NUM_HOSTS
+FIRST_RESTORE = 1 + 3 * NUM_HOSTS
 
 ACTIVITY = {(0, 0): "-", (1, 0): "scan", (1, 1): "exploit"}
 ACCESS = {(0, 0): "-", (0, 1): "user", (1, 0): "unknown", (1, 1): "admin"}
 
 
+_original_update_blue = minimal.update_blue
+
+
+def _fixed_update_blue(state, updated_state, action, *args, **kwargs):
+    """MiniCAGE's update_blue without two errors in remove and restore.
+
+    `state` is the network before red's move of this turn, `updated_state` after it.
+
+    1. The original writes `state` back, so a remove or restore on one host also undoes
+       what red did in this turn on any other host. It gets `updated_state` twice here.
+    2. The original remove also stops an exploit of the same turn. In CybORG, remove stops
+       only processes that were seen before, so red must have had user access already.
+    """
+    next_state, *rest = _original_update_blue(
+        state=updated_state, updated_state=updated_state, action=action, *args, **kwargs)
+    action = action.item()
+    if FIRST_REMOVE <= action < FIRST_RESTORE:
+        had_user_access = state.reshape(NUM_HOSTS, 3)[action - FIRST_REMOVE, 1] == 1
+        if not had_user_access:
+            next_state = updated_state.copy()
+            rest[3] = -np.ones((1, 1))  # success
+    return (next_state, *rest)
+
+
+class FixedCAGE(SimplifiedCAGE):
+    """MiniCAGE for one environment, with the corrected blue update."""
+
+    def _process_actions(self, *args, **kwargs):
+        # the original looks update_blue up in its module; put it back for other users
+        minimal.update_blue = _fixed_update_blue
+        try:
+            return super()._process_actions(*args, **kwargs)
+        finally:
+            minimal.update_blue = _original_update_blue
+
+
 def make_sim():
-    """One environment with the known CAGE 2 bugs removed.
+    """One environment with the known CAGE 2 bugs and two MiniCAGE bugs removed.
 
     `remove_bugs=True` changes a list shared by the whole MiniCAGE module, so do not mix it
     with `remove_bugs=False` in one process. For `num_envs`, see tests/test_minicage.py.
     """
-    return SimplifiedCAGE(num_envs=1, remove_bugs=True)
+    return FixedCAGE(num_envs=1, remove_bugs=True)
 
 
 def describe_observation(blue_obs):
