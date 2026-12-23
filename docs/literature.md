@@ -1,0 +1,85 @@
+# Stage 0 — Literature notes
+
+Research question: *Does a PPO blue agent trained against several scripted attackers
+(B_line + Meander) defend better against a never-seen attacker than an agent trained
+against a single attacker?*
+
+Notes written 2026-12-23. Each entry says how it was read:
+**[full]** = relevant sections read directly, **[partial]** = HTML read by a fetch tool,
+figures not seen, **[snippet]** = only search-result text, not verified.
+
+## 1. Directly relevant work
+
+### Wolk et al., 2022 — "Beyond CAGE" (arXiv 2211.15557, NeurIPS 2022 RL4RealLife workshop) [full for §5.3 and App. A.1]
+- CybORG CAGE 2, PPO variants (ensembles, transfer learning, HPPO, Optuna-tuned PPO).
+- Most models were trained on a **mixture** of B_line and Meander (Tuned PPO: 50/50).
+- Unseen attacker (§5.3): **RandomMeander**, Meander allowed to re-exploit any known host,
+  including ones it already holds. Evaluated over 1000 episodes of length 100.
+- Result (Table 5): scripted baselines score *better* against RandomMeander (it wastes turns),
+  but almost all RL agents score *worse*: −30 % to −38 % for the ensembles and transfer learning,
+  −64.5 % for Tuned PPO, while HPPO improves by 27 %. In absolute terms this is about 7 reward points.
+- **Gap for us:** there is no controlled single-vs-mixed comparison; every model was trained on
+  a mixture. The number of training seeds is not reported; the CIs (±0.59 to ±1.63) come from a fixed
+  evaluation seed. The authors note high seed sensitivity in CybORG (App. A.1).
+
+### King, Bowman & Huang, 2025 — graph-based generalizable agents (arXiv 2509.16151, preprint) [partial]
+- CAGE 2 (plus Yawning Titan and CAGE 4), PPO with GCN actor/critic.
+- Default training: attacker chosen uniformly per episode (B_line or Meander).
+- **Single-attacker condition:** a Meander-only agent, tested on both attackers. Its Meander score
+  was reported as "slightly lower" than the mixed-trained agent. A B_line-only agent is not
+  described.
+- **Unseen attackers:** "Sleepy-B-Line" and "Sleepy-Meander", which take a no-op 50 % of the time.
+- **Gap for us:** single-vs-mixed results are figures only, with no numbers in the text. The seed count
+  is not stated. The meaning of ± is unclear. The architecture is a GNN, not an MLP.
+- Closest prior design to ours. Important caveat: a no-op-noise attacker is mostly a *slower*
+  attacker, so it may be easier, not harder (their own agent scored ~50 % better against it).
+
+### Morris, Procter & Wallbank, 2025 — "Evaluating RL Agents for Autonomous Cyber Defence" (Applied AI Letters, e125) [snippet]
+- A test-and-evaluation process covering performance, resilience and generalisability. CybORG is
+  used for the low-fidelity part.
+- Reportedly trains on Meander and uses B_line as the unseen attacker. **Not verified:** the publisher
+  page returned 403.
+
+## 2. Related directions (not read in depth) [snippet]
+- **Hierarchical defenders** (Foley et al., arXiv 2409.18197): a controller picks sub-agents,
+  each trained against one attacker. This is an alternative to "one policy for a mixture".
+- **Adversarial/learned attackers**: RL defenders trained on scripted red agents degrade against
+  learned red agents (cited in Beyond CAGE §5.3; also an Edinburgh MSc project). This is out of scope for us.
+- **Survey:** Palmer et al., "Deep RL for Autonomous Cyber Defence: A Survey" (arXiv 2310.07745).
+
+## 3. Environment paper
+
+### Emerson, Bates, Hicks & Mavroudis, 2024 — CybORG++ (arXiv 2410.16324) [partial]
+- Introduces MiniCAGE and a debugged CAGE 2.
+- Fidelity check: only summed episode reward, 6 scripted attacker/defender pairs, 500 × 100-step
+  episodes each. Pearson r = 1.00. There is no state- or observation-level equivalence check.
+- **No RL training experiments and no cross-attacker evaluation.**
+- Bugs listed: decoy mislabelling (Vsftpd/Apache), non-removable Femitter decoy, hosts not
+  exploitable by valid exploits, exploit reward only triggered by some exploit types, and reduced
+  exploit detection on some hosts.
+
+## 4. What is missing (our contribution)
+We found no study that does all of the following together:
+1. trains single-attacker (B_line-only, Meander-only) and mixed agents under the **same budget and
+   hyperparameters**,
+2. uses **multiple training seeds** and reports mean ± std across them,
+3. evaluates on a held-out attacker that was not used for training *or* tuning,
+4. compares against scripted baselines on the same held-out attacker.
+
+This is a careful controlled study, not a new method. The claim should be framed that way.
+
+## 5. Implications for our design
+- The unseen attacker's difficulty must be measured. Noise can make an attacker *slower*, which
+  makes it easier (King et al.; scripted baselines in Wolk et al.). Report baselines against it and
+  use a normalised score, not only raw reward.
+- Expect high seed variance (Wolk et al. App. A.1). 5 seeds is the minimum; report the spread.
+- Mixed training sees each attacker half as often at the same budget. This is part of the
+  comparison, not a confound, but it must be stated.
+
+## Sources
+- https://arxiv.org/abs/2211.15557
+- https://arxiv.org/abs/2509.16151
+- https://arxiv.org/abs/2410.16324
+- https://research-information.bris.ac.uk/en/publications/evaluating-reinforcement-learning-agents-for-autonomous-cyber-def/
+- https://arxiv.org/abs/2409.18197
+- https://arxiv.org/abs/2310.07745
