@@ -6,7 +6,9 @@ never seen if it was trained against several attackers instead of one?
 This project studies that question with PPO defenders in the
 [CAGE Challenge 2](https://github.com/cage-challenge/cage-challenge-2) environment.
 
-> **Status:** literature review done; no code or results yet.
+> **Status:** early work, no results yet. Training code and scripted baselines exist for MiniCAGE, but
+> checks showed that it differs from the original CybORG once a defender acts
+> ([docs/simulator-checks.md](docs/simulator-checks.md)). The numbers in `results/` are preliminary.
 
 ## Planned experiment
 
