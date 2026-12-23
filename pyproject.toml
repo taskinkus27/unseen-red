@@ -1,0 +1,18 @@
+[project]
+name = "unseen-red"
+version = "0.0.0"
+description = "Do PPO network defenders trained against several attackers generalise better to an unseen one?"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "gymnasium",
+    "numpy",
+    "stable-baselines3",
+    "torch",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false

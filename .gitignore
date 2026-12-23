@@ -9,3 +9,6 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Third-party code, cloned separately: alan-turing-institute/CybORG_plus_plus at 864f72bda5f4e12cb99ae549172b546342f9c6b4
+external/
