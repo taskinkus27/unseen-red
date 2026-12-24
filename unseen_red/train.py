@@ -1,6 +1,7 @@
-"""Train one PPO defender: python -m unseen_red.train CONFIG --seed N --output DIR"""
+"""Train one PPO defender: python -m unseen_red.train CONFIG --setup NAME --seed N --output DIR"""
 
 import argparse
+import json
 import shutil
 import time
 import tomllib
@@ -15,10 +16,11 @@ from .gym_env import BlueEnv
 
 
 def train(config, seed, output):
-    """Train and save the model; the reward of every episode goes to *.monitor.csv."""
+    """Train and save the model; reward and attacker of every episode go to *.monitor.csv."""
     torch.set_num_threads(1)  # the network is small; more threads only add overhead
     env = make_vec_env(
         BlueEnv, n_envs=config["n_envs"], seed=seed, monitor_dir=str(output),
+        monitor_kwargs={"info_keywords": ("red",)},
         env_kwargs={"red": config["red"], "steps": config["steps"]},
         vec_env_cls=SubprocVecEnv)
     if config["normalize_reward"]:
@@ -37,14 +39,18 @@ def train(config, seed, output):
 def main():
     parser = argparse.ArgumentParser(description="Train one PPO defender.")
     parser.add_argument("config", type=Path)
+    parser.add_argument("--setup", required=True, help="a name from [setups] in the config")
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
+    config = tomllib.loads(args.config.read_text())
+    config["red"] = config["setups"][args.setup]
     args.output.mkdir(parents=True, exist_ok=False)  # never overwrite a run
     shutil.copy(args.config, args.output / "config.toml")
+    (args.output / "run.json").write_text(json.dumps({"setup": args.setup, "seed": args.seed}))
     start = time.perf_counter()
-    model = train(tomllib.loads(args.config.read_text()), args.seed, args.output)
+    model = train(config, args.seed, args.output)
     seconds = time.perf_counter() - start
     print(f"{model.num_timesteps} steps in {seconds:.0f} s "
           f"({model.num_timesteps / seconds:.0f} steps/s)")

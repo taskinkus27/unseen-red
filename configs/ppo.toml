@@ -1,0 +1,21 @@
+# PPO defenders. All setups share every value below, only the attackers differ.
+# Run: python -m unseen_red.train configs/ppo.toml --setup mixed --seed 0 --output runs/NAME
+steps = 100          # episode length
+total_steps = 1000000
+n_envs = 8
+normalize_reward = true
+
+[setups]             # one attacker of the list is drawn at random for each episode
+b_line = ["b_line"]
+meander = ["meander"]
+mixed = ["b_line", "meander"]
+
+[ppo]                # Stable-Baselines3 defaults; n_steps is per environment
+learning_rate = 3e-4
+n_steps = 256
+batch_size = 64
+n_epochs = 10
+gamma = 0.99
+gae_lambda = 0.95
+clip_range = 0.2
+ent_coef = 0.0

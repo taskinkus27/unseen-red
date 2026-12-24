@@ -74,6 +74,43 @@ def test_new_episodes_differ_without_a_new_seed():
     assert targets == {"User1", "User2", "User3", "User4"}
 
 
+def test_mixed_env_draws_each_attacker_about_half_of_the_time():
+    env = BlueEnv(["b_line", "meander"], steps=5)
+    env.reset(seed=0)
+    drawn = []
+    for _ in range(400):
+        _, info = env.reset()
+        assert type(env.cyborg.environment_controller.agent_interfaces["Red"].agent) is (
+            RED[info["red"]])
+        drawn.append(info["red"])
+    assert 160 < drawn.count("b_line") < 240
+
+
+def test_mixed_env_plays_the_same_episodes_as_the_single_ones():
+    """Earlier episodes, also of the other attacker, leave nothing behind."""
+    actions = np.random.default_rng(3).integers(53, size=60)
+    mixed = BlueEnv(["b_line", "meander"], steps=60)
+    singles = {red: BlueEnv(red, steps=60) for red in RED}
+    seen = set()
+    for seed in range(12):
+        observations, rewards = play(mixed, seed, actions)
+        seen.add(mixed.red)
+        expected = play(singles[mixed.red], seed, actions)
+        np.testing.assert_array_equal(observations, expected[0])
+        np.testing.assert_array_equal(rewards, expected[1])
+    assert seen == set(RED)
+
+
+def test_training_logs_the_attacker_of_every_episode(tmp_path):
+    config = {
+        "red": ["b_line", "meander"], "steps": 10, "total_steps": 400, "n_envs": 1,
+        "normalize_reward": True, "ppo": {"n_steps": 200, "gamma": 0.99}}
+    train(config, 0, tmp_path)
+    header, *rows = (tmp_path / "0.monitor.csv").read_text().splitlines()[1:]
+    column = header.split(",").index("red")
+    assert {row.split(",")[column] for row in rows} == {"b_line", "meander"}
+
+
 def test_hosts_have_the_order_of_the_cyborg_table():
     env = BlueEnv("b_line", steps=10)
     env.reset(seed=0)

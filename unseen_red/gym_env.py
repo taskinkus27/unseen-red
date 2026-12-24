@@ -38,7 +38,10 @@ MAX_OBSERVATION = 4  # most decoys on one host; all other values are 0, 1 or 2
 
 
 class BlueEnv(gym.Env):
-    """Defend against one scripted attacker for a fixed number of steps.
+    """Defend against a scripted attacker for a fixed number of steps.
+
+    `red` is the name of the attacker, or a list of names from which `reset` draws one with
+    equal probability. The defender is not told which one it is; `info["red"]` is for logs.
 
     The observation has 78 numbers:
     - 52 from CybORG's BlueTableWrapper, four bits per host: activity of this turn
@@ -60,25 +63,30 @@ class BlueEnv(gym.Env):
         self.action_space = gym.spaces.Discrete(NUM_ACTIONS)
         self.observation_space = gym.spaces.Box(
             0, MAX_OBSERVATION, shape=(6 * NUM_HOSTS,), dtype=np.float32)
-        self.cyborg = make_cyborg(RED[red])
-        self.table = BlueTableWrapper(self.cyborg, output_mode="vector")
+        self.names = [red] if isinstance(red, str) else list(red)
+        self.simulators = {name: make_cyborg(RED[name]) for name in self.names}
 
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
         if seed is not None:
             random.seed(seed)
             np.random.seed(seed)
+        # np_random is not the global generator, so the draw does not change the episode itself
+        self.red = self.names[self.np_random.integers(len(self.names))]
+        self.cyborg = self.simulators[self.red]
+        self.table = BlueTableWrapper(self.cyborg, output_mode="vector")
         self.t = 0
         self.scans = np.zeros(NUM_HOSTS)
         self.decoys = {host: list(decoys) for host, decoys in DECOYS.items()}
-        return self._observation(self.table.reset("Blue").observation), {}
+        return self._observation(self.table.reset("Blue").observation), {"red": self.red}
 
     def step(self, action):
         result = self.table.step("Blue", self._cyborg_action(int(action)))
         self._update_decoys(result.action)
         self.t += 1
         truncated = self.t >= self.steps
-        return self._observation(result.observation), float(result.reward), False, truncated, {}
+        return (self._observation(result.observation), float(result.reward), False, truncated,
+                {"red": self.red})
 
     def _cyborg_action(self, action):
         if action == 0:
