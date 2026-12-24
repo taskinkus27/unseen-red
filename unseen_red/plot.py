@@ -1,6 +1,6 @@
-"""Figure and table of the main result: python -m unseen_red.plot
+"""Figures and main table: python -m unseen_red.plot
 
-Reads results/main.csv and results/baselines.csv, writes docs/results.png, prints the table.
+Reads results/*.csv, writes docs/results.png and docs/curves.png, prints the table.
 """
 
 import csv
@@ -41,8 +41,6 @@ def print_table(models, rule):
 
 
 def draw(models, rule, path):
-    plt.rcParams.update({"font.family": "sans-serif", "font.size": 10, "text.color": INK,
-                         "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": INK})
     figure, axes = plt.subplots(len(REDS), 1, figsize=(7.5, 6.4), sharex=True,
                                 layout="constrained")
     for axis, (red, title) in zip(axes, REDS.items()):
@@ -72,12 +70,41 @@ def draw(models, rule, path):
     figure.savefig(path, dpi=200, facecolor="white")
 
 
+def draw_curves(path):
+    with open("results/curves.csv", newline="") as file:
+        rows = [row for row in csv.DictReader(file) if int(row["steps"]) <= 1_000_000]
+    figure, axes = plt.subplots(1, 2, figsize=(7.5, 3.2), sharey=True, layout="constrained")
+    for axis, red in zip(axes, ("b_line", "meander")):
+        for setup, (name, color) in SETUPS.items():
+            for number, seed in enumerate(("100", "200", "300", "400", "500")):
+                points = [(int(row["steps"]) / 1e6, -float(row["mean"])) for row in rows
+                          if (row["red"], row["setup"], row["training_seed"]) == (red, setup, seed)]
+                if points:
+                    axis.plot(*zip(*points), color=color, linewidth=1.3,
+                              label=name if number == 0 else None)
+        axis.set_title(f"Training episodes against {REDS[red]}", loc="left", fontsize=10,
+                       fontweight="bold")
+        axis.set_yscale("log")
+        axis.set_yticks([20, 50, 100, 200, 500], ["20", "50", "100", "200", "500"])
+        axis.minorticks_off()
+        axis.set_xlabel("Training steps in millions")
+        axis.grid(axis="y", color=GRID, linewidth=0.8)
+        axis.tick_params(length=0)
+        axis.spines[:].set_visible(False)
+        axis.legend(frameon=False)
+    axes[0].set_ylabel("Penalty per episode, log scale")
+    figure.savefig(path, dpi=200, facecolor="white")
+
+
 def main():
+    plt.rcParams.update({"font.family": "sans-serif", "font.size": 10, "text.color": INK,
+                         "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": INK})
     models = read("results/main.csv")
     rule = {row["red"]: float(row["mean"]) for row in read("results/baselines.csv")
             if row["blue"] == "react_restore"}
     print_table(models, rule)
     draw(models, rule, "docs/results.png")
+    draw_curves("docs/curves.png")
 
 
 if __name__ == "__main__":

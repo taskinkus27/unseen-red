@@ -1,0 +1,18 @@
+# What the 15 trained models do, on episodes that were not used for results/main.csv.
+# Run: python -m unseen_red.behaviour configs/behaviour.toml results/behaviour.csv
+seed = 20261225
+episodes = 200
+steps = 100
+models = "runs/main/{setup}_s{seed}/model.zip"
+training_seeds = [100, 200, 300, 400, 500]
+red = ["b_line", "meander", "noisy_b_line", "noisy_meander"]
+
+[setups]                             # with the attackers each setup was trained on
+b_line = ["b_line"]
+meander = ["meander"]
+mixed = ["b_line", "meander"]
+
+[interventions]                      # changes of the models of one setup, see behaviour.py
+setup = "b_line"
+red = ["b_line", "meander"]
+changes = ["restore_users", "restore_opserv", "restore_both", "hide_users"]
