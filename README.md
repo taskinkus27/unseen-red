@@ -6,11 +6,40 @@ never seen if it was trained against several attackers instead of one?
 This project studies that question with PPO defenders in the
 [CAGE Challenge 2](https://github.com/cage-challenge/cage-challenge-2) environment.
 
-> **Status:** early work, no results yet. Training and evaluation run in the debugged CybORG;
-> `results/baselines.csv` holds the scripted baselines. MiniCAGE was tried first, but it differs from
-> CybORG once a defender acts ([docs/simulator-checks.md](docs/simulator-checks.md)).
+**Short answer:** in this experiment, mixed training was never the best choice against an unseen
+attacker, but it was the safe one. A specialist did slightly better when the unseen attacker
+resembled the one it was trained on. When it did not, one of the two specialists did worse than a
+simple rule. The unseen attackers here are noisy versions of the training attackers, so this says
+nothing yet about a truly new strategy.
 
-## Planned experiment
+## Results
+
+Mean reward over 100 steps, closer to 0 is better. Mean ± standard deviation over 5 training seeds,
+each measured on 1000 episodes. The rule-based defender restores every host on which it sees an
+intruder.
+
+| Attacker | B_line only | Meander only | Mixed | Rule-based |
+|---|---|---|---|---|
+| B_line | -22.4 ± 3.4 | -63.8 ± 14.9 | -26.2 ± 3.5 | -104.4 |
+| Meander | -211.2 ± 136.2 | -26.5 ± 1.3 | -32.4 ± 4.6 | -67.8 |
+| Noisy B_line (unseen) | -24.3 ± 1.3 | -39.1 ± 6.8 | -27.1 ± 0.8 | -66.7 |
+| Noisy Meander (unseen) | -111.4 ± 57.0 | -28.0 ± 2.5 | -32.2 ± 1.6 | -48.1 |
+
+![Penalty of every trained model against the four attackers](docs/results.png)
+
+- **Mixed training is robust, not optimal.** On both unseen attackers it is 3 to 4 points behind the
+  specialist that trained on the related attacker. It is 12 points ahead of the other specialist on
+  noisy B_line and 79 points ahead on noisy Meander.
+- **Training on B_line alone is brittle.** Against both Meander variants these models score below
+  the rule-based defender. Noisy Meander reaches the critical server in 24% of their episodes, and in
+  1% of the episodes of the mixed models.
+- **Training on Meander alone transfers better.** These models beat the rule-based defender against
+  all four attackers.
+
+The full numbers, also for 30 and 50 steps, are in [results/main.csv](results/main.csv) and
+[results/baselines.csv](results/baselines.csv).
+
+## Experiment
 
 | Training setup | Attacker during training |
 |----------------|--------------------------|
@@ -18,10 +47,13 @@ This project studies that question with PPO defenders in the
 | 2 | Meander only |
 | 3 | B_line or Meander, chosen at random for each episode |
 
-- Every trained agent is tested against B_line, Meander and a new attacker that is not used for
-  training or tuning.
-- All setups use the same number of training steps, the same hyperparameters and 5 seeds each.
+- Every trained agent is tested against B_line, Meander and two attackers that were not used for
+  training or tuning: noisy B_line and noisy Meander, which make a random valid move in 30% of
+  their turns.
+- All setups use PPO with the same hyperparameters, 1 million training steps and 5 seeds each.
 - Baselines: a defender that does nothing, a random defender and a rule-based defender.
+- Training and evaluation run in the debugged CybORG. MiniCAGE was tried first, but it differs from
+  CybORG once a defender acts ([docs/simulator-checks.md](docs/simulator-checks.md)).
 
 This is meant as a careful controlled comparison, not a new method. Related work is in
 [docs/literature.md](docs/literature.md).
@@ -37,10 +69,34 @@ uses it:
 - One decoy action per host places the next decoy from a fixed list, so the agent does not choose the
   type of decoy.
 
+## Reproduce
+
+Needs [uv](https://docs.astral.sh/uv/). The simulator is cloned separately at a fixed commit.
+
+```
+git clone https://github.com/alan-turing-institute/CybORG_plus_plus external/CybORG_plus_plus
+git -C external/CybORG_plus_plus checkout 864f72b
+uv sync
+uv run pytest
+uv run python -m unseen_red.train configs/ppo.toml --setup mixed --seed 100 --output runs/main/mixed_s100
+uv run python -m unseen_red.evaluate configs/baselines.toml results/baselines.csv
+uv run python -m unseen_red.evaluate configs/main.toml results/main.csv
+uv run python -m unseen_red.plot
+```
+
+`configs/main.toml` expects all 15 models: the setups `b_line`, `meander` and `mixed` with the seeds
+100, 200, 300, 400 and 500. On a MacBook Air M5 one training took 6 to 9 minutes and the evaluation
+of all models about 30 minutes. The trained models are not in the repository.
+
 ## Limitations
 
-Everything here runs in a simulation with scripted attackers. The results will not show how such
-an agent would perform in a real network.
+- Everything runs in a simulation with scripted attackers. The results do not show how such an agent
+  would perform in a real network.
+- The unseen attackers are variants of the training attackers, and they are easier than the originals:
+  the rule-based defender loses less against them. A new strategy was not tested.
+- With the same total budget, a mixed agent sees each attacker in only about half of its episodes.
+  Whether more training would close its gap to the specialists was not measured.
+- Five seeds per setup are few, and the B_line-only results vary a lot between seeds.
 
 ## Acknowledgements
 
