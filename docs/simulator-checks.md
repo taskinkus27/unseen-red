@@ -46,5 +46,8 @@ Without a defence the two agree for B_line; with a defence they do not. Differen
 
 After `opserv` has been restored once, later Impact actions succeed but no longer cost 10 per turn.
 One restore in the first turn changes the score of an otherwise inactive defender from -1144 to
--285 (B_line) and from -977 to -327 (Meander). The cause in the code is not confirmed yet.
-This has to be corrected before training in CybORG.
+-285 (B_line) and from -977 to -327 (Meander).
+
+Cause: CybORG stores the process number of a service as `process` but reads it as `PID` when it backs
+up and restores a host. The restored service has no process number, so Impact cannot stop it.
+Corrected in `unseen_red/cyborg.py`; the comparison in Section 2 was made before the correction.
