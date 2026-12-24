@@ -1,0 +1,27 @@
+# The unseen attacker with a plan of its own, against the scripted defenders and the 15 trained
+# models of configs/main.toml, with the same seed and number of episodes.
+# Run: python -m unseen_red.evaluate configs/heuristic.toml results/heuristic.csv
+seed = 20261224
+episodes = 1000
+lengths = [30, 50, 100]
+red = ["heuristic"]
+blue = [
+    "sleep",
+    "random",
+    "react_restore",
+    "runs/main/b_line_s100/model.zip",
+    "runs/main/b_line_s200/model.zip",
+    "runs/main/b_line_s300/model.zip",
+    "runs/main/b_line_s400/model.zip",
+    "runs/main/b_line_s500/model.zip",
+    "runs/main/meander_s100/model.zip",
+    "runs/main/meander_s200/model.zip",
+    "runs/main/meander_s300/model.zip",
+    "runs/main/meander_s400/model.zip",
+    "runs/main/meander_s500/model.zip",
+    "runs/main/mixed_s100/model.zip",
+    "runs/main/mixed_s200/model.zip",
+    "runs/main/mixed_s300/model.zip",
+    "runs/main/mixed_s400/model.zip",
+    "runs/main/mixed_s500/model.zip",
+]

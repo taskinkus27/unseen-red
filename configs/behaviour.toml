@@ -5,7 +5,7 @@ episodes = 200
 steps = 100
 models = "runs/main/{setup}_s{seed}/model.zip"
 training_seeds = [100, 200, 300, 400, 500]
-red = ["b_line", "meander", "noisy_b_line", "noisy_meander"]
+red = ["b_line", "meander", "noisy_b_line", "noisy_meander", "heuristic"]
 
 [setups]                             # with the attackers each setup was trained on
 b_line = ["b_line"]
