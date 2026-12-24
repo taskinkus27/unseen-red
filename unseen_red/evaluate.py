@@ -10,19 +10,43 @@ from pathlib import Path
 
 import numpy as np
 
-from .attackers import RandomStartBLine
-from .env import make_sim
-from mini_CAGE.test_agent import Blue_sleep, Meander_minimal, React_restore_minimal
+from .gym_env import HOSTS, NUM_ACTIONS, NUM_HOSTS, BlueEnv
+
+
+class SleepBlue:
+    def get_action(self, observation):
+        return 0
 
 
 class RandomBlue:
-    """Picks one of the 53 blue actions uniformly at random."""
+    """Picks one of the blue actions uniformly at random."""
 
     def __init__(self, seed):
         self.rng = np.random.default_rng(seed)
 
     def get_action(self, observation):
-        return self.rng.integers(53, size=(1, 1))
+        return int(self.rng.integers(NUM_ACTIONS))
+
+
+class ReactRestoreBlue:
+    """Restores every host on which it has seen an intruder, one host per turn.
+
+    The rule of MiniCAGE's React_restore_minimal. Not CybORG's BlueReactRestoreAgent, which
+    ignores what it sees in the turns in which it restores. User0 is left out: it is red's
+    permanent foothold, so restoring it only costs 1.
+    """
+
+    def __init__(self):
+        self.to_restore = np.zeros(NUM_HOSTS, dtype=bool)
+
+    def get_action(self, observation):
+        self.to_restore |= observation[:4 * NUM_HOSTS].reshape(NUM_HOSTS, 4)[:, 3] == 1
+        self.to_restore[HOSTS.index("User0")] = False
+        if not self.to_restore.any():
+            return 0
+        host = int(self.to_restore.argmax())
+        self.to_restore[host] = False
+        return 1 + 3 * NUM_HOSTS + host
 
 
 @lru_cache(maxsize=1)
@@ -41,49 +65,38 @@ class ModelBlue:
         self.model = load_model(path)
 
     def get_action(self, observation):
-        action, _ = self.model.predict(observation.astype(np.float32), deterministic=True)
-        return action.reshape(1, 1)
+        return int(self.model.predict(observation, deterministic=True)[0])
 
 
 # Every factory gets the seed of the episode; a new agent is made for each episode.
-RED = {
-    "b_line": lambda seed: RandomStartBLine(seed),
-    "meander": lambda seed: Meander_minimal(),
-}
 BLUE = {
-    "sleep": lambda seed: Blue_sleep(),
+    "sleep": lambda seed: SleepBlue(),
     "random": lambda seed: RandomBlue([seed, 1]),  # not the same numbers as red
-    "react_restore": lambda seed: React_restore_minimal(),
+    "react_restore": lambda seed: ReactRestoreBlue(),
 }
 
 
-def run_episode(red_name, blue_name, steps, seed):
+def run_episode(env, blue_name, seed):
     """Return the blue reward of every step. `blue_name` may be the path of a model."""
-    red = RED[red_name](seed)
     blue = ModelBlue(blue_name) if blue_name.endswith(".zip") else BLUE[blue_name](seed)
-    # MiniCAGE and Meander use the global generator. Seed it after loading the model,
-    # because PPO.load seeds it too.
-    np.random.seed(seed)
-    sim = make_sim()
-    state, _ = sim.reset()
-    rewards = np.zeros(steps)
-    for t in range(steps):
-        state, reward, _, _ = sim.step(
-            red_action=np.asarray(red.get_action(state["Red"])).astype(int),
-            blue_action=np.asarray(blue.get_action(observation=state["Blue"])).astype(int))
-        rewards[t] = reward["Blue"].item()
-    return rewards
+    # reset seeds the global generators; do it after loading the model, which seeds them too
+    observation, _ = env.reset(seed=seed)
+    rewards, done = [], False
+    while not done:
+        observation, reward, _, done, _ = env.step(blue.get_action(observation))
+        rewards.append(reward)
+    return np.array(rewards)
 
 
 def evaluate(red_name, blue_name, episodes, lengths, seed):
     """Return one row of statistics per episode length.
 
-    MiniCAGE does not know the episode length, so the score after 30 steps is the partial
+    The simulator does not know the episode length, so the score after 30 steps is the partial
     sum of the longest episode. Episode k has the same seed for every pair of agents.
     """
     seeds = np.random.SeedSequence(seed).generate_state(episodes)
-    rewards = np.array(
-        [run_episode(red_name, blue_name, max(lengths), int(s)) for s in seeds])
+    env = BlueEnv(red_name, max(lengths))
+    rewards = np.array([run_episode(env, blue_name, int(s)) for s in seeds])
     rows = []
     for length in lengths:
         returns = rewards[:, :length].sum(axis=1)

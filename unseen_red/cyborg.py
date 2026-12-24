@@ -28,10 +28,11 @@ def _create_backup(self):
 Host.create_backup = _create_backup
 
 
-def make_cyborg(red_agent, seed):
+def make_cyborg(red_agent, seed=None):
     """CAGE Challenge 2 with a red agent class. CybORG uses both global generators."""
-    random.seed(seed)
-    np.random.seed(seed)
+    if seed is not None:
+        random.seed(seed)
+        np.random.seed(seed)
     cyborg = CybORG(str(SCENARIO), "sim", agents={"Red": red_agent})
     cyborg.reset()
     return cyborg

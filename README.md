@@ -6,9 +6,9 @@ never seen if it was trained against several attackers instead of one?
 This project studies that question with PPO defenders in the
 [CAGE Challenge 2](https://github.com/cage-challenge/cage-challenge-2) environment.
 
-> **Status:** early work, no results yet. Training code and scripted baselines exist for MiniCAGE, but
-> checks showed that it differs from the original CybORG once a defender acts
-> ([docs/simulator-checks.md](docs/simulator-checks.md)). The numbers in `results/` are preliminary.
+> **Status:** early work, no results yet. Training and evaluation run in the debugged CybORG;
+> `results/baselines.csv` holds the scripted baselines. MiniCAGE was tried first, but it differs from
+> CybORG once a defender acts ([docs/simulator-checks.md](docs/simulator-checks.md)).
 
 ## Planned experiment
 
@@ -26,6 +26,17 @@ This project studies that question with PPO defenders in the
 This is meant as a careful controlled comparison, not a new method. Related work is in
 [docs/literature.md](docs/literature.md).
 
+## Interface of the defender
+
+The agent sees 78 numbers and chooses one of 53 actions, as in MiniCAGE. This is not the official
+CAGE 2 interface (52 numbers, 145 actions), so scores are not directly comparable with work that
+uses it:
+
+- The observation adds a scan memory and the number of decoys left for every host. Both only repeat
+  what the defender has already seen or done.
+- One decoy action per host places the next decoy from a fixed list, so the agent does not choose the
+  type of decoy.
+
 ## Limitations
 
 Everything here runs in a simulation with scripted attackers. The results will not show how such
@@ -33,7 +44,7 @@ an agent would perform in a real network.
 
 ## Acknowledgements
 
-The project plans to use MiniCAGE and the corrected CAGE 2 environment from
+The project uses the debugged CybORG and, for comparison, MiniCAGE from
 [CybORG++](https://github.com/alan-turing-institute/CybORG_plus_plus)
 ([Emerson et al., 2024](https://arxiv.org/abs/2410.16324)).
 
