@@ -36,6 +36,13 @@ intruder.
 - **Training on Meander alone transfers better.** These models beat the rule-based defender against
   all four attackers.
 
+**Why the B_line specialist fails.** Against B_line it learns to leave compromised user hosts alone,
+which is cheaper there: B_line uses only one of them. Meander takes all of them and from
+there reaches the critical server, which these agents often do not restore. Adding one rule, restore a
+user host when an intruder is seen on it, improves the score against Meander from -222 to -58, but
+makes it worse against B_line, from -22 to -53. The details are in the
+[technical report](docs/report.md).
+
 The full numbers, also for 30 and 50 steps, are in [results/main.csv](results/main.csv) and
 [results/baselines.csv](results/baselines.csv).
 
@@ -81,12 +88,14 @@ uv run pytest
 uv run python -m unseen_red.train configs/ppo.toml --setup mixed --seed 100 --output runs/main/mixed_s100
 uv run python -m unseen_red.evaluate configs/baselines.toml results/baselines.csv
 uv run python -m unseen_red.evaluate configs/main.toml results/main.csv
+uv run python -m unseen_red.behaviour configs/behaviour.toml results/behaviour.csv
+uv run python -m unseen_red.curves runs/main results/curves.csv
 uv run python -m unseen_red.plot
 ```
 
-`configs/main.toml` expects all 15 models: the setups `b_line`, `meander` and `mixed` with the seeds
-100, 200, 300, 400 and 500. On a MacBook Air M5 one training took 6 to 9 minutes and the evaluation
-of all models about 30 minutes. The trained models are not in the repository.
+`configs/main.toml` and `configs/behaviour.toml` expect all 15 models: the setups `b_line`, `meander` and `mixed` with the seeds
+100, 200, 300, 400 and 500. On a MacBook Air M5 one training took 6 to 9 minutes, the evaluation of
+all models about 30 minutes and the behaviour analysis about 12 minutes. The trained models are not in the repository.
 
 ## Limitations
 
