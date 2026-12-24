@@ -1,7 +1,7 @@
-# Scripted defenders against the two training attackers.
+# Scripted defenders against the two training attackers and the two unseen ones.
 # Run: python -m unseen_red.evaluate configs/baselines.toml results/baselines.csv
 seed = 20261224
 episodes = 1000
 lengths = [30, 50, 100]
-red = ["b_line", "meander"]
+red = ["b_line", "meander", "noisy_b_line", "noisy_meander"]
 blue = ["sleep", "random", "react_restore"]

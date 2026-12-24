@@ -11,8 +11,11 @@ from CybORG.Shared.Actions import (
     DecoyTomcat, DecoyVsftpd, Remove, Restore, Sleep)
 
 from .cyborg import make_cyborg
+from .noisy import NoisyBLine, NoisyMeander
 
-RED = {"b_line": B_lineAgent, "meander": RedMeanderAgent}
+RED = {"b_line": B_lineAgent, "meander": RedMeanderAgent,
+       "noisy_b_line": NoisyBLine, "noisy_meander": NoisyMeander}
+UNSEEN = {"noisy_b_line", "noisy_meander"}  # for the final test, never for training or tuning
 
 # Every host with its decoys, in the order in which they are placed. Hosts and order are those
 # of MiniCAGE (`HOSTS`, `HOST_DECOYS`), which follows the CAGE 2 entry of Cardiff University.

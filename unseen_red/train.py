@@ -12,11 +12,13 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecNormalize
 
-from .gym_env import BlueEnv
+from .gym_env import UNSEEN, BlueEnv
 
 
 def train(config, seed, output):
     """Train and save the model; reward and attacker of every episode go to *.monitor.csv."""
+    if any(name in config["red"] for name in UNSEEN):
+        raise ValueError(f"do not train against the unseen attackers {sorted(UNSEEN)}")
     torch.set_num_threads(1)  # the network is small; more threads only add overhead
     env = make_vec_env(
         BlueEnv, n_envs=config["n_envs"], seed=seed, monitor_dir=str(output),

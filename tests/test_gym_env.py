@@ -90,7 +90,7 @@ def test_mixed_env_plays_the_same_episodes_as_the_single_ones():
     """Earlier episodes, also of the other attacker, leave nothing behind."""
     actions = np.random.default_rng(3).integers(53, size=60)
     mixed = BlueEnv(["b_line", "meander"], steps=60)
-    singles = {red: BlueEnv(red, steps=60) for red in RED}
+    singles = {red: BlueEnv(red, steps=60) for red in mixed.names}
     seen = set()
     for seed in range(12):
         observations, rewards = play(mixed, seed, actions)
@@ -98,7 +98,13 @@ def test_mixed_env_plays_the_same_episodes_as_the_single_ones():
         expected = play(singles[mixed.red], seed, actions)
         np.testing.assert_array_equal(observations, expected[0])
         np.testing.assert_array_equal(rewards, expected[1])
-    assert seen == set(RED)
+    assert seen == set(mixed.names)
+
+
+@pytest.mark.parametrize("red", ["noisy_b_line", ["b_line", "noisy_meander"]])
+def test_training_refuses_the_unseen_attacker(red, tmp_path):
+    with pytest.raises(ValueError, match="unseen"):
+        train({"red": red}, 0, tmp_path)
 
 
 def test_training_logs_the_attacker_of_every_episode(tmp_path):
