@@ -59,6 +59,9 @@ class BlueEnv(gym.Env):
     CybORG draws from the global generators of `random` and NumPy, which `reset(seed=...)`
     seeds as well. Use one process per environment (SubprocVecEnv), so that environments do
     not share them.
+
+    `opserv_step` is the step after which the attacker first had a session on the critical
+    server Op_Server0, infinity if it has not. It is for statistics, the defender never sees it.
     """
 
     def __init__(self, red, steps):
@@ -79,6 +82,7 @@ class BlueEnv(gym.Env):
         self.cyborg = self.simulators[self.red]
         self.table = BlueTableWrapper(self.cyborg, output_mode="vector")
         self.t = 0
+        self.opserv_step = np.inf
         self.scans = np.zeros(NUM_HOSTS)
         self.decoys = {host: list(decoys) for host, decoys in DECOYS.items()}
         return self._observation(self.table.reset("Blue").observation), {"red": self.red}
@@ -87,6 +91,9 @@ class BlueEnv(gym.Env):
         result = self.table.step("Blue", self._cyborg_action(int(action)))
         self._update_decoys(result.action)
         self.t += 1
+        sessions = self.cyborg.environment_controller.state.sessions["Red"].values()
+        if any(session.host == "Op_Server0" for session in sessions):
+            self.opserv_step = min(self.opserv_step, self.t)
         truncated = self.t >= self.steps
         return (self._observation(result.observation), float(result.reward), False, truncated,
                 {"red": self.red})

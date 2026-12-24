@@ -32,11 +32,27 @@ def test_statistics():
     rows = evaluate("b_line", "random", episodes=5, lengths=[10, 40], seed=7)
     seeds = np.random.SeedSequence(7).generate_state(5)
     env = BlueEnv("b_line", 40)
-    returns = [run_episode(env, "random", int(s)).sum() for s in seeds]
+    returns, opserv_steps = [], []
+    for s in seeds:
+        returns.append(run_episode(env, "random", int(s)).sum())
+        opserv_steps.append(env.opserv_step)
     assert [row["steps"] for row in rows] == [10, 40]
     assert rows[1]["mean"] == pytest.approx(np.mean(returns), abs=0.01)
     assert rows[1]["sd"] == pytest.approx(np.std(returns, ddof=1), abs=0.01)
     assert rows[1]["se"] == pytest.approx(np.std(returns, ddof=1) / 5**0.5, abs=0.01)
+    assert rows[1]["median"] == pytest.approx(np.median(returns), abs=0.01)
+    assert [row["opserv"] for row in rows] == [
+        np.mean([step <= length for step in opserv_steps]) for length in (10, 40)]
+
+
+def test_opserv_step_is_when_red_gets_onto_the_critical_server():
+    env = BlueEnv("b_line", steps=40)
+    rewards = run_episode(env, "sleep", seed=1)
+    reached = env.opserv_step
+    assert rewards.min() <= -10  # the impact on the critical server
+    assert 1 < reached <= 1 + rewards.argmin()  # red needs a session there first
+    env.reset(seed=1)
+    assert env.opserv_step == np.inf
 
 
 def test_random_defender_uses_every_action():

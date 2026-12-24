@@ -93,10 +93,15 @@ def evaluate(red_name, blue_name, episodes, lengths, seed):
 
     The simulator does not know the episode length, so the score after 30 steps is the partial
     sum of the longest episode. Episode k has the same seed for every pair of agents.
+    `opserv` is the share of episodes in which red got onto the critical server.
     """
     seeds = np.random.SeedSequence(seed).generate_state(episodes)
     env = BlueEnv(red_name, max(lengths))
-    rewards = np.array([run_episode(env, blue_name, int(s)) for s in seeds])
+    rewards, opserv_steps = [], []
+    for s in seeds:
+        rewards.append(run_episode(env, blue_name, int(s)))
+        opserv_steps.append(env.opserv_step)
+    rewards, opserv_steps = np.array(rewards), np.array(opserv_steps)
     rows = []
     for length in lengths:
         returns = rewards[:, :length].sum(axis=1)
@@ -104,7 +109,8 @@ def evaluate(red_name, blue_name, episodes, lengths, seed):
         rows.append({
             "red": red_name, "blue": blue_name, "steps": length, "episodes": episodes,
             "seed": seed, "mean": round(returns.mean(), 2), "sd": round(sd, 2),
-            "se": round(sd / np.sqrt(episodes), 2)})
+            "se": round(sd / np.sqrt(episodes), 2), "median": round(np.median(returns), 2),
+            "opserv": round((opserv_steps <= length).mean(), 3)})
     return rows
 
 
@@ -128,7 +134,7 @@ def main():
         writer.writerows(rows)
     for row in rows:
         print("{red:8} {blue:14} {steps:4} steps  mean {mean:9.2f}  sd {sd:7.2f}  "
-              "se {se:5.2f}".format(**row))
+              "se {se:5.2f}  median {median:9.2f}  opserv {opserv:.3f}".format(**row))
 
 
 if __name__ == "__main__":
