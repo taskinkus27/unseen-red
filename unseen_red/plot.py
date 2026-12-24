@@ -10,7 +10,8 @@ import matplotlib.pyplot as plt
 
 STEPS = "100"
 REDS = {"b_line": "B_line", "meander": "Meander",
-        "noisy_b_line": "Noisy B_line (unseen)", "noisy_meander": "Noisy Meander (unseen)"}
+        "noisy_b_line": "Noisy B_line (unseen)", "noisy_meander": "Noisy Meander (unseen)",
+        "heuristic": "HeuristicRed (unseen)"}
 SETUPS = {"b_line": ("B_line only", "#257de0"), "meander": ("Meander only", "#f47230"),
           "mixed": ("Mixed", "#00b894")}
 LABELS = ("B_line", "Meander", "both (mixed)")
@@ -41,7 +42,7 @@ def print_table(models, rule):
 
 
 def draw(models, rule, path):
-    figure, axes = plt.subplots(len(REDS), 1, figsize=(7.5, 6.4), sharex=True,
+    figure, axes = plt.subplots(len(REDS), 1, figsize=(7.5, 7.9), sharex=True,
                                 layout="constrained")
     for axis, (red, title) in zip(axes, REDS.items()):
         axis.set_title(f"Attacker: {title}", loc="left", fontsize=10, fontweight="bold")
@@ -99,8 +100,9 @@ def draw_curves(path):
 def main():
     plt.rcParams.update({"font.family": "sans-serif", "font.size": 10, "text.color": INK,
                          "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": INK})
-    models = read("results/main.csv")
-    rule = {row["red"]: float(row["mean"]) for row in read("results/baselines.csv")
+    # heuristic.csv holds both the models and the scripted defenders
+    models = read("results/main.csv") + read("results/heuristic.csv")
+    rule = {row["red"]: float(row["mean"]) for row in read("results/baselines.csv") + models
             if row["blue"] == "react_restore"}
     print_table(models, rule)
     draw(models, rule, "docs/results.png")

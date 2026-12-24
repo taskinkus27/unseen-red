@@ -6,13 +6,15 @@ Reinforcement learning agents that defend a computer network are usually trained
 the same scripted attackers. I compare three ways to train a PPO defender in CAGE Challenge 2:
 against the attacker B_line only, against Meander only, and against a mixture of both. All setups use
 the same budget and the same hyperparameters, with five training seeds each. The agents are then tested
-against two attackers that were not used for training or tuning, noisy versions of B_line and Meander.
-Mixed training was not the best choice against either of them: the agent that had trained on the
-related attacker scored 3 to 4 points better. But it avoided the failure of the B_line specialist,
+against three attackers that were not used for training or tuning: noisy versions of B_line and Meander, and
+HeuristicRed, a scripted attacker with a different plan.
+Mixed training was not the best choice against any of them. Against the noisy attackers, the agent that had trained on
+the related attacker scored 3 to 4 points better; against HeuristicRed the mixed agent and the Meander specialist
+were about equal (-52 and -50), and to both of them most situations in these episodes were familiar. But mixed training avoided the failure of the B_line specialist,
 which lost 111 points against noisy Meander where the mixed agent lost 32 and a simple rule lost 48.
 An analysis of the agents' behaviour traces this failure to a shortcut that pays off against B_line
-and fails against Meander. Because the unseen attackers are variants of known ones, the study does not
-show how the agents would handle a new strategy.
+and fails against Meander. Training on Meander alone was nearly as robust as the mixture, so which attacker
+is used may matter as much as how many.
 
 ## 1. Introduction
 
@@ -82,15 +84,25 @@ here are not directly comparable with work that uses it.
 - **Meander** takes over the hosts of one subnet after another before it moves on.
 - **Noisy B_line** and **noisy Meander** are the unseen attackers. In 30% of their turns they make a random
   valid move instead of the planned one; the plan then continues where it stopped.
+- **HeuristicRed** is an unseen attacker with a plan of its own. It picks a random known host and takes it over
+  completely, from the scan to full access, before it picks the next one. It comes with CybORG, so its plan was not
+  designed for this study.
+
+The original HeuristicRed could not be used unchanged. Against the random defender it stopped with an error in 59 of 150
+episodes, because it had no target left or because a scan failed. It now gives up a target after a failed scan and
+starts over when no target is left. A third rule was added because it could repeat failing moves on the critical
+server without end: after a failed exploit it gives up that server like any other host. These changes were made and
+fixed before any trained agent was tested against it.
 
 Noise makes an attacker less predictable, but it also costs turns. The scripted baselines show that
-both unseen attackers are easier than the originals:
+both noisy attackers are easier than the originals. For the rule-based defender, HeuristicRed lies between Meander
+and B_line:
 
-| Mean reward, 100 steps | B_line | Meander | Noisy B_line | Noisy Meander |
-|---|---|---|---|---|
-| Do nothing | -1143.8 | -981.3 | -1070.6 | -800.3 |
-| Random actions | -923.8 | -667.3 | -789.7 | -486.0 |
-| Rule-based | -104.4 | -67.8 | -66.7 | -48.1 |
+| Mean reward, 100 steps | B_line | Meander | Noisy B_line | Noisy Meander | HeuristicRed |
+|---|---|---|---|---|---|
+| Do nothing | -1143.8 | -981.3 | -1070.6 | -800.3 | -1045.6 |
+| Random actions | -923.8 | -667.3 | -789.7 | -486.0 | -667.3 |
+| Rule-based | -104.4 | -67.8 | -66.7 | -48.1 | -76.1 |
 
 The rule-based defender restores every host on which it sees an intruder. Raw scores must therefore be
 compared with the score of the rule against the same attacker, not across attackers.
@@ -113,6 +125,9 @@ likely action. The episodes start from the same random seeds for all models and 
 unit of analysis is the trained model: tables give the mean and the standard deviation of the five
 seed means. This plan was written down before the results were seen. It was not registered publicly.
 
+HeuristicRed was added after the results against the other four attackers were known, to test a new strategy. The same models
+were used, and the same plan was written down again before they met it.
+
 ## 4. Results
 
 ### 4.1 Training
@@ -132,14 +147,15 @@ Meander, the mixed agents stay somewhat above the penalty of the specialists unt
 | Meander | -211.2 ± 136.2 | -26.5 ± 1.3 | -32.4 ± 4.6 | -67.8 |
 | Noisy B_line (unseen) | -24.3 ± 1.3 | -39.1 ± 6.8 | -27.1 ± 0.8 | -66.7 |
 | Noisy Meander (unseen) | -111.4 ± 57.0 | -28.0 ± 2.5 | -32.2 ± 1.6 | -48.1 |
+| HeuristicRed (unseen) | -82.7 ± 27.4 | -50.0 ± 4.0 | -51.7 ± 3.0 | -76.1 |
 
 *Table 1. Mean reward over 100 steps, mean ± standard deviation over 5 training seeds.*
 
-![Penalty of every trained model against the four attackers](results.png)
+![Penalty of every trained model against the five attackers](results.png)
 
 *Figure 2. The same results for every single model.*
 
-**Mixed training against the related specialist.** On both unseen attackers the mixed agents are slightly
+**Mixed training against the related specialist.** On both noisy attackers the mixed agents are slightly
 behind the specialist that trained on the original version: by about 3 points on noisy B_line and 4 points on
 noisy Meander. Comparing every mixed model with every specialist model, the mixed one is better in
 0 of 25 and in 2 of 25 pairs. This comparison of pairs was added after the results were known.
@@ -147,8 +163,18 @@ noisy Meander. Comparing every mixed model with every specialist model, the mixe
 **Mixed training against the other specialist.** Here the mixed agents are clearly ahead: by 12 points on
 noisy B_line (24 of 25 pairs) and by 79 points on noisy Meander (25 of 25 pairs).
 
+**A new strategy.** HeuristicRed follows a different plan than both training attackers. The mixed agents beat the B_line specialists
+by 31 points (24 of 25 pairs) and are about equal to the Meander specialists (better in 11 of 25 pairs). In shorter
+episodes the Meander specialists are ahead: -8.2 against -10.1 after 30 steps and -16.9 against -18.8 after 50. All five mixed models
+and all five Meander specialists beat the rule-based defender over 100 steps, but only two of the five B_line specialists do. All
+trained agents lose more against HeuristicRed than against the attackers they were trained on.
+
+**The worst case.** Taking for every model the attacker against which it does worst, the mixed models score between
+-49 and -56, the Meander specialists between -46 and -78 and the B_line specialists between -120 and -444. This comparison was added after
+the results were known, and it includes the training attackers.
+
 **The two specialists are not alike.** The Meander specialist beats the rule-based defender against all
-four attackers. The B_line specialist is worse than the rule against both Meander variants, for every one
+five attackers. The B_line specialist is worse than the rule against both Meander variants, for every one
 of its five seeds. Noisy Meander reaches the critical server in 23.9% of its episodes, against 0.9%
 for the mixed agents. Against the Meander specialist it never does.
 
@@ -160,7 +186,7 @@ this effect with RandomMeander.
 ### 4.3 Do the agents exploit the simulator?
 
 An earlier agent did (Section 3.1), so the reward was recomputed from the true state of the network in
-every step of the behaviour analysis below. In 2 million steps there was no difference, and every successful
+every step of the behaviour analysis below. In 2.3 million steps there was no difference, and every successful
 Impact was charged.
 
 ## 5. Why does the B_line specialist fail against Meander?
@@ -221,25 +247,49 @@ improved. Unfamiliar observations are part of the explanation, not all of it.
 ### 5.4 What the mixed agent does
 
 The mixed agent is not told which attacker it faces, but its behaviour differs between them. It restores
-user hosts 0.01 times per episode against B_line and 4.4 times against Meander. Against the unseen attackers
-the numbers are 3.7 and 8.0. The Meander specialist cleans up against everyone, 14.5 times per episode against
+user hosts 0.01 times per episode against B_line and 4.4 times against Meander. Against noisy B_line, noisy Meander and
+HeuristicRed the numbers are 3.7, 8.0 and 17.6. The Meander specialist cleans up against everyone, 14.5 times per episode against
 B_line, which makes it robust but expensive there.
 
-The mixed agent fails rarely. Red reached the critical server in 62 of 4000 episodes, and in 55 of
+The mixed agent fails rarely. Red reached the critical server in 78 of 5000 episodes, and in 69 of
 them the agent restored it later.
+
+### 5.5 How new is HeuristicRed to the defenders?
+
+| Against HeuristicRed | B_line only | Meander only | Mixed |
+|---|---|---|---|
+| Observations that also occur against the training attackers | 5% | 90% | 77% |
+| Hosts held by red at the same time, without the foothold | 3.7 | 0.7 | 0.9 |
+| User hosts restored per episode | 0.8 | 14.1 | 17.6 |
+| Episodes in which red reached the critical server | 75 of 1000 | 0 of 1000 | 16 of 1000 |
+
+The plan of HeuristicRed is new, but its effect on the network resembles that of Meander: it also takes over
+many user hosts. A defender that cleans up early keeps the network in states that it knows from Meander. This probably
+explains why the Meander specialists do so well. The B_line specialists are again in unknown territory. In 65 of the 75
+episodes in which they lost the critical server, they never restored it afterwards.
+
+HeuristicRed is therefore a test of a new plan, but not of entirely new situations.
 
 ## 6. Discussion and limitations
 
 In this experiment, mixed training works like an insurance. It costs a few points against an attacker that
-resembles a known one, and it prevents a large loss when the guess was wrong. If the attacker is known,
-a specialist is slightly better. The Meander specialist shows that a single attacker can also be enough, if it leads
+resembles a known one, and it prevents a large loss when the guess was wrong. This also held against an attacker with a
+different plan. If the attacker is known, a specialist is slightly better.
+
+The result does not show that several attackers are necessary. The Meander specialist was as good as the mixed agent against
+HeuristicRed and beat the rule against every attacker. A single attacker can be enough if it leads
 the agent through a wide range of situations. Which attacker is used may matter as much as how many.
+Compared with the Meander specialist, the mixture helped only against B_line and noisy B_line.
 
 The results have clear limits:
 
-- **The unseen attackers are related to the known ones.** Each is a training attacker with random moves. For the mixed
-  agent, both originals were part of its training. A new strategy was not tested.
-- **The unseen attackers are easier than the originals** for scripted defenders. The study says nothing about stronger ones.
+- **Only one new strategy.** The noisy attackers are training attackers with random moves, and for the mixed
+  agent both originals were part of its training. Only HeuristicRed has a different plan. It uses the same kinds of
+  moves as the others, was changed in three rules to last an episode (Section 3.3), and leads to situations that
+  mostly also occur against Meander (Section 5.5).
+- **No unseen attacker is harder than B_line** for the rule-based defender. The study says nothing about stronger ones.
+- **The failure was explained only for Meander.** Why the B_line specialists do poorly against HeuristicRed was not tested
+  with interventions.
 - **Half the episodes per attacker.** This may explain the small gap between the mixed agents and the specialists. A run
   with twice the budget would test that; it was not done. King et al. [4] report the opposite order against
   Meander, with a different agent and training.
@@ -250,19 +300,20 @@ The results have clear limits:
 
 ## 7. Conclusion
 
-A defender trained against two attackers coped with both unseen attackers, but it was not the best one against either.
+A defender trained against two attackers coped with all three unseen attackers, one of them with a new strategy, but it
+was not the best one against any of them.
 The benefit of the mixture is that it avoids the worst case. The defender trained only on B_line learned to
 ignore compromised user hosts, which is cheaper against B_line but leads to the loss of the critical server against
 Meander. A score against the training attacker does not reveal this. Agents of this kind should therefore be
 tested against attackers they were not trained on, and next to a simple rule.
 
-Two next steps follow from the limits above: an unseen attacker with a new strategy, and mixed training with a larger
-budget.
+Two next steps follow from the limits above: mixed training with a larger budget, and stronger attackers that lead
+to new situations, for example attackers that learn.
 
 ## Reproducibility
 
 Code, configurations, seeds and result files are in this repository; the README lists the commands. Table 1 comes from
-`results/main.csv` and `results/baselines.csv`, Section 5 from `results/behaviour.csv`, Figure 1 from
+`results/main.csv`, `results/baselines.csv` and `results/heuristic.csv`, Section 5 from `results/behaviour.csv`, Figure 1 from
 `results/curves.csv`. The trained models are not included.
 
 ## References
