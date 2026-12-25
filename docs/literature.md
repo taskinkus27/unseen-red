@@ -4,7 +4,7 @@ Research question: *Does a PPO blue agent trained against several scripted attac
 (B_line + Meander) defend better against a never-seen attacker than an agent trained
 against a single attacker?*
 
-Notes written 2026-12-23, extended 2026-12-24 after the experiments (Section 1b). Each entry says how it was read:
+Notes written 2026-12-23, extended 2026-12-24 (Section 1b) and 2026-12-25 (Section 1c) after the experiments. Each entry says how it was read:
 **[full]** = relevant sections read directly, **[partial]** = HTML read by a fetch tool,
 figures not seen, **[snippet]** = only search-result text, not verified.
 
@@ -46,7 +46,8 @@ Found in a second search, after the experiments were finished. Read as PDF text,
 
 ### McFadden et al., 2026 — "SoK: The Pitfalls of Deep RL for Cybersecurity" (USENIX Security 2026, arXiv 2602.08690) [full for §6.4, §8.3, App. B]
 - **The closest work to ours, and missed in the first search.** Its case study trains SB3 PPO on B_line, Meander or both
-  in MiniCAGE, 2.5 million steps, 20 agents per setup, and tests each on both attackers.
+  in MiniCAGE, 2.5 million steps, and tests each on both attackers. The paper states 20 agents for another experiment but not
+  for this table; the released code uses 20.
 - Table 3, mean score with 95% CI:
 
 | Trained on | against B_line | against Meander |
@@ -64,7 +65,7 @@ Found in a second search, after the experiments were finished. Read as PDF text,
 - Its released code no longer has the `remove`/`restore` error or the double penalty that we found in other MiniCAGE
   versions. This was checked by reading the code, not by running it.
 
-### Foley et al. — "Autonomous Network Defence using RL" (arXiv 2409.18197) [full for §3.3 and §4]
+### Foley et al., 2022 — "Autonomous Network Defence using RL" (ASIA CCS, arXiv 2409.18197) [full for §3.3 and §4]
 - PPO with curiosity, one sub-agent per attacker, and a controller that picks one. CAGE 1 winner.
 - Table 2 (B_line / Meander): B_line defence -10.80 / -61.05, Meander defence -38.52 / -7.06, hierarchy -11.01 / -5.84.
 - They already note that the agent trained on Meander is the better one on average. No agent is trained on a mixture,
@@ -93,6 +94,25 @@ Found in a second search, after the experiments were finished. Read as PDF text,
   intervals, and looking at behaviour instead of the reward alone.
 - **Rice et al.** (arXiv 2611.14068): an audit of CAGE 4 scores, with simulator properties that change what a score means.
 
+## 1c. Added on 2026-12-25
+
+From a third, larger search done with an AI research tool. Only what is marked as checked was compared with the source.
+
+- **Nyberg & Johnson, 2023** (WOSOC, arXiv 2304.11084) [checked: §V-B, §VI-B]. PPO defenders trained on one of four scripted attackers or
+  on a per-episode mixture, three seeds, own attack-graph simulator. The specialist for the breadth-first attacker was
+  significantly worse against the others. Averaged over all attackers, the other policies did not differ significantly. This is close to our finding that
+  the choice of the training attacker matters. All test attackers were known to the mixture.
+- **Mujtaba et al., 2026** (arXiv 2610.33234) [checked: §4.5]. Modified CAGE 2, five seeds, tested on three B_line variants that no
+  defender had trained on. The training attackers are not varied.
+- **Kunz et al., 2022** (arXiv 2304.11052) [checked: Table 5]. An attacker trained in a network without a defender is then used against two
+  differently trained defenders. A precedent for our neutral learned attacker.
+- **Galinkin et al., 2024** (arXiv 2412.01542) [checked]. All setups get 3500 steps; they note that the mixed agent saw fewer episodes of
+  each attacker. The effect is not separated.
+- **Vinitsky et al., 2020** (arXiv 2008.01825) [checked: H4]. The same concern for populations of adversaries in robot control.
+- **Colas et al., 2019** (arXiv 1904.06979) [checked: §4]. Recommends Welch's t-test and advises against the bootstrap test below 50 seeds.
+- **Blazevic et al., 2026** (MILCOM) and **Limanta et al., 2026** (GameSec): defenders trained against pools of opponents. Full
+  texts **not available to us yet**. The first one is in CAGE 2 and could already contain a part of our plan.
+
 ## 2. Related directions (not read in depth) [snippet]
 - **Adversarial/learned attackers**: RL defenders trained on scripted red agents degrade against
   learned red agents (cited in Beyond CAGE §5.3; also an Edinburgh MSc project). This is out of scope for us.
@@ -110,7 +130,8 @@ Found in a second search, after the experiments were finished. Read as PDF text,
   exploit detection on some hosts.
 
 ## 4. What is missing (our contribution)
-*Updated 2026-12-24.* The comparison of single and mixed training is **not new**: McFadden et al. did it with more seeds.
+*Updated 2026-12-24.* The comparison of single and mixed training is **not new**: Nyberg and Johnson (2023) and McFadden et al.
+(2026) did it before.
 What we did not find elsewhere is the test on attackers that are new to all setups, combined with an explanation of the
 failure by changing one behaviour at a time. We found no study that does all of the following together:
 1. trains single-attacker (B_line-only, Meander-only) and mixed agents under the **same budget and
@@ -138,6 +159,14 @@ This is a careful controlled study, not a new method. The claim should be framed
 - https://arxiv.org/abs/2602.08690 and https://github.com/alan-turing-institute/DRL4Sec-Pitfalls
 - https://doi.org/10.3390/fi17100464
 - https://arxiv.org/abs/2407.05775
+- https://arxiv.org/abs/2304.11084
+- https://arxiv.org/abs/2610.33234
+- https://arxiv.org/abs/2304.11052
+- https://arxiv.org/abs/2412.01542
+- https://arxiv.org/abs/2008.01825
+- https://arxiv.org/abs/1904.06979
+- https://doi.org/10.1109/milcom67113.2026.11819951
+- https://doi.org/10.1007/978-3-032-40367-4_25
 - https://arxiv.org/abs/2610.25420
 - https://arxiv.org/abs/2501.19206
 - https://arxiv.org/abs/2608.04317

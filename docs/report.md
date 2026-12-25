@@ -40,11 +40,13 @@ or restore a host to a clean state. Blue is only ever penalised: 0.1 per step fo
 operational host, 1 per step for a compromised enterprise or critical server, 10 per step while the
 service on the critical server is stopped (Impact), and 1 for each restore.
 
-**Single against mixed training.** The closest work is a case study by McFadden et al. [3]. They train
-PPO agents on B_line, Meander or both, with 20 seeds, and test each on the two attackers. The mixed agent
+**Single against mixed training.** Nyberg and Johnson [11] train PPO defenders on one of four scripted
+attackers or on a mixture, with three seeds, in an attack-graph simulator. Some of their specialists did well against the
+other attackers and one did not. In CAGE 2, the closest work is a case study by McFadden et al. [3]. They train
+PPO agents on B_line, Meander or both, and test each on the two attackers. The mixed agent
 again lies between the specialists: against Meander, for example, B_line-only scores -104, mixed -79 and
-Meander-only -61. They use MiniCAGE, no attacker that is new to all setups, and do not
-analyse the behaviour. Foley et al. [4] and Farooq [5] also report that specialists do poorly against the
+Meander-only -61. They use MiniCAGE. In both studies the mixture had trained on every
+attacker of the test. Foley et al. [4] and Farooq [5] also report that specialists do poorly against the
 other attacker.
 
 **Unseen attackers.** Wolk et al. [6] test agents trained on both attackers against RandomMeander, which
@@ -229,7 +231,7 @@ comes from `results/main.csv`, `results/baselines.csv` and `results/heuristic.cs
 3. S. McFadden, M. Foley, E. Bates, I. Tsingenopoulos, S. Vyas, V. Mavroudis, C. Hicks, F. Pierazzi. SoK: The Pitfalls of
    Deep Reinforcement Learning for Cybersecurity. USENIX Security Symposium, 2026. arXiv:2602.08690.
 4. M. Foley, C. Hicks, K. Highnam, V. Mavroudis. Autonomous Network Defence using Reinforcement Learning.
-   arXiv:2409.18197, 2024.
+   ASIA CCS, 2022. arXiv:2409.18197.
 5. M. O. Farooq. Adaptive Cyber Defense Through Hybrid Learning: From Specialization to Generalization. Future Internet
    17, 464, 2025. doi:10.3390/fi17100464.
 6. M. Wolk, A. Applebaum, C. Dennler, P. Dwyer, M. Moskowitz, H. Nguyen, N. Nichols, N. Park, P. Rachwalski, F. Rau,
@@ -243,3 +245,5 @@ comes from `results/main.csv`, `results/baselines.csv` and `results/heuristic.cs
    arXiv:1707.06347, 2017.
 10. A. Raffin, A. Hill, A. Gleave, A. Kanervisto, M. Ernestus, N. Dormann. Stable-Baselines3: Reliable Reinforcement
     Learning Implementations. Journal of Machine Learning Research 22(268), 2021.
+11. J. Nyberg, P. Johnson. Training Automated Defense Strategies Using Graph-based Cyber Attack Simulations. Workshop on
+    SOC Operations and Construction (WOSOC), 2023. arXiv:2304.11084.
