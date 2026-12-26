@@ -105,6 +105,16 @@ uv run python -m unseen_red.plot
 100, 200, 300, 400 and 500. On a MacBook Air M5 one training took 6 to 9 minutes, the evaluation of
 all models about 30 minutes and the behaviour analysis about 12 minutes. The trained models are not in the repository.
 
+## Second study (in progress)
+
+A larger study with 20 new seeds per setup and two training budgets is planned in
+[docs/analysis-plan.md](docs/analysis-plan.md). It has no results yet. Its 60 trainings are started with one command, which can be stopped
+and goes on where it was:
+
+```
+uv run python -m unseen_red.train_all configs/study2.toml runs/study2
+```
+
 ## Limitations
 
 - Everything runs in a simulation with scripted attackers. The results do not show how such an agent

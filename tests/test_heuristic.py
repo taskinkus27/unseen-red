@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 
@@ -126,7 +127,8 @@ def test_episode_does_not_depend_on_the_process():
     """Hashes of addresses differ between processes; the attack must not depend on them."""
     code = ("from tests.test_heuristic import describe, play; "
             "print([describe(a) for s in range(5) for a in play('heuristic', 'random', s)[0]])")
-    outputs = {subprocess.run([sys.executable, "-c", code], env={"PYTHONHASHSEED": seed},
+    outputs = {subprocess.run([sys.executable, "-c", code],
+                              env={**os.environ, "PYTHONHASHSEED": seed},  # Windows needs the rest
                               capture_output=True, text=True, check=True).stdout
                for seed in ("1", "2")}
     assert len(outputs) == 1 and len(outputs.pop()) > 1000
